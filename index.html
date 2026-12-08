@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D Sign Assistant — Real-Time ASL Translator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <h1>2D Sign Assistant</h1>
+      <span class="pill" id="vocabCount">Loading DB...</span>
+    </div>
+    <div class="subtitle">Real-Time English-to-ASL 2D Kinematic Avatar</div>
+  </header>
+
+  <main class="layout">
+    <!-- Left: 2D Avatar Viewport -->
+    <section class="viewport-card">
+      <div class="canvas-wrap">
+        <canvas id="avatarCanvas" width="640" height="540"></canvas>
+        <div class="active-banner" id="activeBanner">Ready to translate</div>
+        <!-- Fingerspelling overlay card -->
+        <div class="spell-overlay hidden" id="spellOverlay">
+          <div class="spell-label">FINGERSPELLING</div>
+          <div class="spell-letter" id="spellLetter">A</div>
+          <div class="spell-word" id="spellWord"></div>
+        </div>
+      </div>
+
+      <div class="player-bar">
+        <button id="replayBtn" class="btn secondary">Replay</button>
+        <button id="stopBtn" class="btn secondary">Stop</button>
+        <label class="speed-control">
+          Speed: <span id="speedVal">1.0x</span>
+          <input type="range" id="speedSlider" min="0.5" max="1.6" step="0.1" value="1.0" />
+        </label>
+      </div>
+    </section>
+
+    <!-- Right: Controls & NLP Gloss Pipeline -->
+    <section class="controls-card">
+      <label class="section-label" for="textInput">English Input (Type or Speak)</label>
+      <div class="input-row">
+        <textarea id="textInput" rows="3" placeholder="Example: Where are you going tomorrow?"></textarea>
+      </div>
+
+      <div class="action-row">
+        <button id="translateBtn" class="btn primary">Translate to ASL</button>
+        <button id="micBtn" class="btn mic">Speak (Mic)</button>
+      </div>
+
+      <div class="gloss-section">
+        <div class="section-label">ASL Gloss Pipeline</div>
+        <div class="legend">
+          <span><i class="swatch green"></i> 2D Motion DB</span>
+          <span><i class="swatch amber"></i> A–Z Fingerspell</span>
+        </div>
+        <div class="gloss-badges" id="glossBadges">
+          <span class="muted">Translated gloss tokens will appear here...</span>
+        </div>
+      </div>
+
+      <div class="presets-section">
+        <div class="section-label">Quick Demo Sentences</div>
+        <div class="preset-grid">
+          <button class="preset-btn" data-text="Where are you going tomorrow?">Where are you going tomorrow?</button>
+          <button class="preset-btn" data-text="Please help me, I need a doctor at the hospital.">Hospital / Doctor Help</button>
+          <button class="preset-btn" data-text="Hello, my name is Aryan and I live in Pune.">Name + City (Fingerspell)</button>
+          <button class="preset-btn" data-text="Wait here, the train is coming now.">Transit Announcement</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/nlp.js"></script>
+  <script src="js/puppeteer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

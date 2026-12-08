@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Avatar Calibrator</title>
+    <style>
+        body { 
+            background: #1e293b; 
+            color: white; 
+            font-family: monospace; 
+            display: flex; 
+            flex-direction: column; 
+            height: 100vh; 
+            margin: 0; 
+            overflow: hidden;
+        }
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #0f172a;
+            overflow: hidden;
+        }
+        canvas { 
+            background: #111827; 
+            border: 2px solid #334155; 
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        .controls { 
+            height: 350px; 
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 10px; 
+            background: #1e293b; 
+            border-top: 2px solid #334155;
+            overflow-y: auto; 
+        }
+        .control-group { 
+            border: 1px solid #475569; 
+            padding: 10px; 
+            border-radius: 5px; 
+            width: 220px;
+            background: #0f172a;
+        }
+        label { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; margin-top: 5px; }
+        input[type=range] { width: 100%; cursor: pointer; }
+        button { background: #3b82f6; color: white; border: none; padding: 15px; width: 100%; cursor: pointer; font-weight: bold; font-size: 16px; border-radius: 5px; }
+        button:hover { background: #2563eb; }
+        h3 { margin: 0 0 10px 0; font-size: 13px; color: #60a5fa; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+<div class="canvas-container">
+    <canvas id="canvas" width="800" height="800"></canvas>
+</div>
+
+<div class="controls" id="controls-container">
+    <div style="width: 100%; margin-bottom: 10px;">
+        <button onclick="copyToClipboard()">Copy Code to Clipboard</button>
+        <p style="font-size: 12px; color: #94a3b8; text-align: center;">Adjust sliders until the images align. Then click Copy.</p>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Files to load
+    const files = ['head', 'head_blink', 'torso', 'upper_arm', 'lower_arm', 'hand', 'fist', 'finger_1', 'finger_2', 'finger_3', 'finger_4'];
+    const imgs = {};
+    
+    // Default crop values
+    const crops = {
+        head:     { sx: 0, sy: 0, sw: 2048, sh: 2048 },
+        head_blink:{ sx: 0, sy: 0, sw: 2048, sh: 2048 },
+        torso:    { sx: 0, sy: 0, sw: 2048, sh: 2048 },
+        upper_arm:{ sx: 0, sy: 0, sw: 2048, sh: 2048 },
+        lower_arm:{ sx: 0, sy: 0, sw: 2048, sh: 2048 },
+        hand:     { sx: 0, sy: 0, sw: 2048, sh: 2048 },
+        fist:     { sx: 0, sy: 0, sw: 2048, sh: 2048 },
+        finger_1: { sx: 0, sy: 0, sw: 2048, sh: 2048 },
+        finger_2: { sx: 0, sy: 0, sw: 2048, sh: 2048 },
+        finger_3: { sx: 0, sy: 0, sw: 2048, sh: 2048 },
+        finger_4: { sx: 0, sy: 0, sw: 2048, sh: 2048 }
+    };
+
+    // Create UI
+    const container = document.getElementById('controls-container');
+    files.forEach(file => {
+        imgs[file] = new Image();
+        imgs[file].src = `./${file}.png`;
+        
+        const div = document.createElement('div');
+        div.className = 'control-group';
+        div.innerHTML = `<h3>${file}.png</h3>`;
+        
+        ['sx', 'sy', 'sw', 'sh'].forEach(prop => {
+            const label = document.createElement('label');
+            label.innerHTML = `<span>${prop}</span><span id="val-${file}-${prop}">0</span>`;
+            
+            const slider = document.createElement('input');
+            slider.type = 'range';
+            slider.min = 0;
+            slider.max = 2048;
+            slider.value = crops[file][prop];
+            
+            slider.oninput = (e) => {
+                crops[file][prop] = parseInt(e.target.value);
+                document.getElementById(`val-${file}-${prop}`).innerText = e.target.value;
+            };
+            
+            div.appendChild(label);
+            div.appendChild(slider);
+        });
+        container.appendChild(div);
+    });
+
+    // Render Loop
+    function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // 1. Draw Stick Figure Guide
+        ctx.strokeStyle = '#1e3a8a';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        // Head
+        ctx.arc(400, 200, 90, 0, Math.PI * 2);
+        // Torso
+        ctx.moveTo(400, 290); ctx.lineTo(400, 550);
+        // Left Arm (Screen Right)
+        ctx.moveTo(400, 350); ctx.lineTo(550, 450); ctx.lineTo(550, 600);
+        // Right Arm (Screen Left)
+        ctx.moveTo(400, 350); ctx.lineTo(250, 450); ctx.lineTo(250, 600);
+        ctx.stroke();
+
+        // 2. Draw Images
+        const draw = (key, x, y, w, h) => {
+            const img = imgs[key];
+            const c = crops[key];
+            if (img.complete && img.width > 0) {
+                ctx.drawImage(img, c.sx, c.sy, c.sw, c.sh, x - w/2, y - h, w, h);
+            } else {
+                // Error box if missing
+                ctx.fillStyle = 'rgba(255, 0, 0, 0.5)';
+                ctx.fillRect(x - w/2, y - h, w, h);
+                ctx.fillStyle = 'white';
+                ctx.font = '16px monospace';
+                ctx.fillText(`MISSING: ${key}.png`, x - w/2 + 10, y - h/2);
+            }
+        };
+
+        // Draw in rough Z-order
+        draw('upper_arm', 250, 450, 60, 160); // Right Arm
+        draw('upper_arm', 550, 450, 60, 160); // Left Arm
+        draw('torso', 400, 450, 220, 220);
+        draw('head', 400, 290, 180, 180);
+        draw('lower_arm', 250, 600, 50, 150);
+        draw('lower_arm', 550, 600, 50, 150);
+        draw('hand', 250, 600, 60, 60);
+        draw('fist', 250, 600, 60, 60); // Draws over hand so you can see both
+        draw('finger_1', 250, 600, 20, 50);
+
+        requestAnimationFrame(render);
+    }
+
+    // Start loop
+    render();
+
+    function copyToClipboard() {
+        const output = JSON.stringify(crops, null, 2);
+        navigator.clipboard.writeText(output).then(() => {
+            alert("Copied! Paste this into your chat with me.");
+            console.log(output);
+        });
+    }
+</script>
+</body>
+</html>
